@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 public class ShelterAnalyticsService {
 
     public ShelterReportData buildReportData(ImportResult importResult) {
+        Objects.requireNonNull(importResult, "importResult must not be null");
         List<Animal> allAnimals = importResult.allAnimals();
 
         Set<String> uniqueSpecies;
@@ -35,7 +36,7 @@ public class ShelterAnalyticsService {
 
 
         animalsNeedingVetInput = allAnimals.stream()
-                .filter(animal -> animal.getAge() == null)
+                .filter(animal -> animal.getAgeOptional().isEmpty())
                 .sorted(Comparator.comparing(Animal::getSpecies))
                 .toList();
 
@@ -54,12 +55,12 @@ public class ShelterAnalyticsService {
                 ));
 
         oldestAnimalsPerSpecies = allAnimals.stream()
-                .filter(animal -> animal.getAge() != null)
+                .filter(animal -> animal.getAgeOptional().isPresent())
                 .collect(Collectors.groupingBy(
                         Animal::getSpecies,
                         TreeMap::new,
                         Collectors.collectingAndThen(
-                                Collectors.maxBy(Comparator.comparing(Animal::getAge)),
+                                Collectors.maxBy(Comparator.comparing(animal -> animal.getAgeOptional().orElseThrow())),
                                 Optional::orElseThrow
                         )
                 ));
