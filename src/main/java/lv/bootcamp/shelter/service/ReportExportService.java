@@ -10,7 +10,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class ReportExportService {
 
@@ -30,7 +29,7 @@ public class ReportExportService {
             br.newLine();
             br.write("--- Unique species ---");
             br.newLine();
-            br.write(getAllSpecies(allAnimals));
+            br.write(getUniqueSpecies(reportData));
             br.newLine();
             br.newLine();
             writeSpeciesBreakdown(br,reportData);
@@ -44,11 +43,8 @@ public class ReportExportService {
         }
     }
 
-    private String getAllSpecies(List<Animal> allAnimals){
-        return allAnimals.stream()
-                .map(Animal::getSpecies)
-                .distinct()
-                .collect(Collectors.joining(", "));
+    private String getUniqueSpecies(ShelterReportData reportData){
+        return String.join(", ", reportData.uniqueSpecies());
     }
 
     private void writeSpeciesBreakdown(BufferedWriter br, ShelterReportData reportData) throws IOException {

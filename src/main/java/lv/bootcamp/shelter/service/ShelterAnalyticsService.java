@@ -23,18 +23,20 @@ public class ShelterAnalyticsService {
         // - Sorted set of unique species
         uniqueSpecies = allAnimals.stream()
                 .map(Animal::getSpecies)
+                .sorted(Comparator.naturalOrder())
                 .collect(Collectors.toCollection(TreeSet::new));
 
         animalsBySpecies = allAnimals.stream()
                 .collect(Collectors.groupingBy(
                         Animal::getSpecies,
-                        HashMap::new,
+                        TreeMap::new,
                         Collectors.toCollection(ArrayList::new)
                 ));
 
 
         animalsNeedingVetInput = allAnimals.stream()
                 .filter(animal -> animal.getAge() == null)
+                .sorted(Comparator.comparing(Animal::getSpecies))
                 .toList();
 
 
@@ -44,6 +46,7 @@ public class ShelterAnalyticsService {
         vaccinatedPerSpecies = allAnimals.stream()
                 .collect(Collectors.groupingBy(
                         Animal::getSpecies,
+                        TreeMap::new,
                         Collectors.collectingAndThen(
                                 Collectors.partitioningBy(Animal::isVaccinated, Collectors.counting()),
                                 counts -> counts.getOrDefault(true, 0L) + "/" + counts.getOrDefault(false, 0L)
@@ -54,6 +57,7 @@ public class ShelterAnalyticsService {
                 .filter(animal -> animal.getAge() != null)
                 .collect(Collectors.groupingBy(
                         Animal::getSpecies,
+                        TreeMap::new,
                         Collectors.collectingAndThen(
                                 Collectors.maxBy(Comparator.comparing(Animal::getAge)),
                                 Optional::orElseThrow

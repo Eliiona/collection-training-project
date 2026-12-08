@@ -14,11 +14,15 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 public class CsvImportService {
 
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
     public ImportResult importAnimals(Path inputPath) {
+        Objects.requireNonNull(inputPath, "inputPath must not be null");
         log.info("Starting import from {}", inputPath);
 
         List<Animal> allAnimals = new ArrayList<>();
@@ -42,11 +46,18 @@ public class CsvImportService {
                     }
 
                     // Parsing name
-                    String name = parts[0].trim();
+                    String name;
+                    if (parts[0].trim().isBlank()) {
+                        log.warn("Invalid value: name must not be blank in row: {}", line);
+                        skippedRows++;
+                        continue;
+                    }
+                    name = parts[0].trim();
 
                     // Parsing species
-                    String species = null;
-                    if (parts[1].trim().isBlank()){
+                    String species;
+                    if (parts[1].trim().isBlank()) {
+                        log.warn("Invalid value: species must not be blank in row: {}", line);
                         skippedRows++;
                         continue;
                     }
@@ -71,11 +82,11 @@ public class CsvImportService {
                     boolean vaccinated = Boolean.parseBoolean(parts[3].trim());
 
                     // Parse intakeDate using DateTimeFormatter.
-                    LocalDate intakeDate = null;
+                    LocalDate intakeDate;
                     try {
                         intakeDate = LocalDate.parse(
                                 parts[4].trim(),
-                                DateTimeFormatter.ofPattern("dd.MM.yyyy")
+                                DATE_FORMATTER
                         );
                     } catch (DateTimeParseException e) {
                         log.warn("Invalid date '{}' in row: {}", parts[4].trim(), line);
