@@ -9,41 +9,48 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class ReportExportService {
 
-    public void writeReport(Path outputPath, ShelterReportData reportData) {
-        List<Animal> allAnimals = reportData.importResult().allAnimals();
+    private static final DateTimeFormatter FILE_NAME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
-        try (BufferedWriter br = Files.newBufferedWriter(outputPath, StandardCharsets.UTF_8)){
-            br.write("=== Shelter Intake Report ===");
-            br.newLine();
-            br.write("Date generated: " + LocalDate.now());
-            br.newLine();
-            br.newLine();
-            br.write("Total imported: " + allAnimals.size());
-            br.newLine();
-            br.write("Total skipped: " + reportData.importResult().skippedRows());
-            br.newLine();
-            br.newLine();
-            br.write("--- Unique species ---");
-            br.newLine();
-            br.write(getUniqueSpecies(reportData));
-            br.newLine();
-            br.newLine();
-            writeSpeciesBreakdown(br,reportData);
-            br.newLine();
-            writeOldest(br, reportData);
-            br.newLine();
-            writeAnimalsNeedingVetInput(br, reportData);
+    public void writeReport(List<ShelterReportData> reportDataList) {
+        for (ShelterReportData reportData : reportDataList) {
+            List<Animal> allAnimals = reportData.importResult().allAnimals();
 
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+            try (BufferedWriter br = Files.newBufferedWriter(
+                    Path.of("output", "upload-report-" + LocalDateTime.now().format(FILE_NAME_FORMATTER) + ".txt"),
+                    StandardCharsets.UTF_8)) {
+                br.write("=== Shelter Intake Report ===");
+                br.newLine();
+                br.write("Date generated: " + LocalDate.now());
+                br.newLine();
+                br.newLine();
+                br.write("Total imported: " + allAnimals.size());
+                br.newLine();
+                br.write("Total skipped: " + reportData.importResult().skippedRows());
+                br.newLine();
+                br.newLine();
+                br.write("--- Unique species ---");
+                br.newLine();
+                br.write(getUniqueSpecies(reportData));
+                br.newLine();
+                br.newLine();
+                writeSpeciesBreakdown(br, reportData);
+                br.newLine();
+                writeOldest(br, reportData);
+                br.newLine();
+                writeAnimalsNeedingVetInput(br, reportData);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
     }
 
-    private String getUniqueSpecies(ShelterReportData reportData){
+    private String getUniqueSpecies(ShelterReportData reportData) {
         return String.join(", ", reportData.uniqueSpecies());
     }
 
@@ -55,7 +62,8 @@ public class ReportExportService {
             List<Animal> speciesAnimals = reportData.animalsBySpecies().getOrDefault(species, List.of());
             int total = speciesAnimals.size();
             String vaccinatedOutOfTotal = reportData.vaccinatedPerSpecies().getOrDefault(species, "0/0");
-            String line = String.format("%-8s %d total, %s vaccinated", species + ":", total, vaccinatedOutOfTotal);            br.write(line);
+            String line = String.format("%-8s %d total, %s vaccinated", species + ":", total, vaccinatedOutOfTotal);
+            br.write(line);
             br.newLine();
         }
     }
