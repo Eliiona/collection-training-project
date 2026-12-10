@@ -15,35 +15,36 @@ import java.util.List;
 
 public class ReportExportService {
 
-    private static final DateTimeFormatter FILE_NAME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
+    private static final DateTimeFormatter FILE_NAME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss_SSS");
 
     public void writeReport(List<ShelterReportData> reportDataList) {
         for (ShelterReportData reportData : reportDataList) {
             List<Animal> allAnimals = reportData.importResult().allAnimals();
 
-            try (BufferedWriter br = Files.newBufferedWriter(
+            try (BufferedWriter bw = Files.newBufferedWriter(
                     Path.of("output", "upload-report-" + LocalDateTime.now().format(FILE_NAME_FORMATTER) + ".txt"),
                     StandardCharsets.UTF_8)) {
-                br.write("=== Shelter Intake Report ===");
-                br.newLine();
-                br.write("Date generated: " + LocalDate.now());
-                br.newLine();
-                br.newLine();
-                br.write("Total imported: " + allAnimals.size());
-                br.newLine();
-                br.write("Total skipped: " + reportData.importResult().skippedRows());
-                br.newLine();
-                br.newLine();
-                br.write("--- Unique species ---");
-                br.newLine();
-                br.write(getUniqueSpecies(reportData));
-                br.newLine();
-                br.newLine();
-                writeSpeciesBreakdown(br, reportData);
-                br.newLine();
-                writeOldest(br, reportData);
-                br.newLine();
-                writeAnimalsNeedingVetInput(br, reportData);
+                bw.write("=== Shelter Intake Report ===");
+                bw.newLine();
+                bw.write("Date generated: " + LocalDate.now());
+                bw.newLine();
+                bw.newLine();
+                bw.write("Total imported: " + allAnimals.size());
+                bw.newLine();
+                bw.write("Total skipped: " + reportData.importResult().skippedCount());
+                bw.newLine();
+                bw.newLine();
+                bw.write("--- Unique species ---");
+                bw.newLine();
+                bw.write(getUniqueSpecies(reportData));
+                bw.newLine();
+                bw.newLine();
+                writeSpeciesBreakdown(bw, reportData);
+                bw.newLine();
+                writeOldest(bw, reportData);
+                bw.newLine();
+                writeAnimalsNeedingVetInput(bw, reportData);
+                writeSkippedRows(bw, reportData);
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
@@ -54,39 +55,44 @@ public class ReportExportService {
         return String.join(", ", reportData.uniqueSpecies());
     }
 
-    private void writeSpeciesBreakdown(BufferedWriter br, ShelterReportData reportData) throws IOException {
-        br.write("--- Per-species breakdown---");
-        br.newLine();
+    private void writeSpeciesBreakdown(BufferedWriter bw, ShelterReportData reportData) throws IOException {
+        bw.write("--- Per-species breakdown---");
+        bw.newLine();
 
         for (String species : reportData.uniqueSpecies()) {
             List<Animal> speciesAnimals = reportData.animalsBySpecies().getOrDefault(species, List.of());
             int total = speciesAnimals.size();
             String vaccinatedOutOfTotal = reportData.vaccinatedPerSpecies().getOrDefault(species, "0/0");
             String line = String.format("%-8s %d total, %s vaccinated", species + ":", total, vaccinatedOutOfTotal);
-            br.write(line);
-            br.newLine();
+            bw.write(line);
+            bw.newLine();
         }
     }
 
-    private void writeOldest(BufferedWriter br, ShelterReportData reportData) throws IOException {
-        br.write("--- Oldest per species ---");
-        br.newLine();
+    private void writeOldest(BufferedWriter bw, ShelterReportData reportData) throws IOException {
+        bw.write("--- Oldest per species ---");
+        bw.newLine();
 
         for (Animal animal : reportData.oldestAnimalsPerSpecies().values()) {
             String line = String.format("%-8s %s (age %d)",
                     animal.getSpecies() + ":",
                     animal.getName(),
                     animal.getAge());
-            br.write(line);
-            br.newLine();
+            bw.write(line);
+            bw.newLine();
         }
     }
 
-    private void writeAnimalsNeedingVetInput(BufferedWriter br, ShelterReportData reportData) throws IOException {
-        br.write("--- Needs Vet input to determine age ---");
+    private void writeAnimalsNeedingVetInput(BufferedWriter bw, ShelterReportData reportData) throws IOException {
+        bw.write("--- Needs Vet input to determine age ---");
         for (Animal animal : reportData.animalsNeedingVetInput()) {
-            br.newLine();
-            br.write(String.format("%s(%s)", animal.getName(), animal.getSpecies()));
+            bw.newLine();
+            bw.write(String.format("%s(%s)", animal.getName(), animal.getSpecies()));
         }
+    }
+
+    private void writeSkippedRows(BufferedWriter bw, ShelterReportData reportData) throws IOException {
+        bw.newLine();
+        bw.write("Invalid Rows: " + String.join(", ", reportData.importResult().skippedRows().toString()));
     }
 }

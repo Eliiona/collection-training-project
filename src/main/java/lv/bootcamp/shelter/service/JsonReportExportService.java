@@ -18,7 +18,7 @@ import java.util.TreeMap;
 
 public class JsonReportExportService {
 
-    private static final DateTimeFormatter FILE_NAME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
+    private static final DateTimeFormatter FILE_NAME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss_SSS");
 
     private static final Gson GSON = new GsonBuilder()
             .registerTypeAdapter(LocalDate.class,
@@ -37,12 +37,13 @@ public class JsonReportExportService {
             Map<String, Object> summary = new LinkedHashMap<>();
             summary.put("generatedDate", LocalDate.now());
             summary.put("totalImported", reportData.importResult().allAnimals().size());
-            summary.put("skippedTotal", reportData.importResult().skippedRows());
+            summary.put("skippedTotal", reportData.importResult().skippedCount());
             summary.put("uniqueSpecies", reportData.uniqueSpecies());
             summary.put("animalCountBySpecies", countPerSpecies);
             summary.put("vaccinatedPerSpecies", reportData.vaccinatedPerSpecies());
             summary.put("oldestAnimalsPerSpecies", reportData.oldestAnimalsPerSpecies());
             summary.put("animalsNeedingVetInput", reportData.animalsNeedingVetInput());
+            summary.put("InvalidRows", reportData.importResult().skippedRows());
 
             try (BufferedWriter writer = Files.newBufferedWriter(
                     Path.of("output", "JSON-report-" + LocalDateTime.now().format(FILE_NAME_FORMATTER) + ".json"),

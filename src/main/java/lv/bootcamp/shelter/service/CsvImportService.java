@@ -92,23 +92,26 @@ public class CsvImportService {
 
     private ImportResult parseCsvFile(Path csvPath) {
         List<Animal> animals = new ArrayList<>();
-        int skippedRows = 0;
+        int skippedCount = 0;
+        List<Integer> skippedRows = new ArrayList<>();
 
         if (!Files.exists(csvPath)) {
-            return new ImportResult(animals, skippedRows);
+            return new ImportResult(animals, skippedCount, skippedRows);
         }
 
         try (BufferedReader br = Files.newBufferedReader(csvPath, StandardCharsets.UTF_8)) {
             String header = br.readLine(); // Skip header row.
             String line;
+            int lineIndex = 0;
 
             while ((line = br.readLine()) != null) {
+                lineIndex++;
                 String[] parts = line.split(",", -1);
 
                 // Skip malformed rows and log warnings.
                 if (parts.length < 5) {
                     log.warn("Skipping malformed row:{}", line);
-                    skippedRows++;
+                    skippedCount++;
                     continue;
                 }
 
@@ -116,7 +119,8 @@ public class CsvImportService {
                 String name;
                 if (parts[0].trim().isBlank()) {
                     log.warn("Invalid value: name must not be blank in row: {}", line);
-                    skippedRows++;
+                    skippedCount++;
+                    skippedRows.add(lineIndex);
                     continue;
                 }
                 name = parts[0].trim();
@@ -125,7 +129,8 @@ public class CsvImportService {
                 String species;
                 if (parts[1].trim().isBlank()) {
                     log.warn("Invalid value: species must not be blank in row: {}", line);
-                    skippedRows++;
+                    skippedCount++;
+                    skippedRows.add(lineIndex);
                     continue;
                 }
                 species = parts[1].trim();
@@ -140,7 +145,8 @@ public class CsvImportService {
                         age = Integer.parseInt(ageLine);
                     } catch (NumberFormatException e) {
                         log.warn("Invalid age '{}' in row: {}", ageLine, line);
-                        skippedRows++;
+                        skippedCount++;
+                        skippedRows.add(lineIndex);
                         continue;
                     }
                 }
@@ -157,7 +163,8 @@ public class CsvImportService {
                     );
                 } catch (DateTimeParseException e) {
                     log.warn("Invalid date '{}' in row: {}", parts[4].trim(), line);
-                    skippedRows++;
+                    skippedCount++;
+                    skippedRows.add(lineIndex);
                     continue;
                 }
 
@@ -171,6 +178,6 @@ public class CsvImportService {
             throw new RuntimeException(e);
         }
         markAsProcessed(csvPath);
-        return new ImportResult(animals, skippedRows);
+        return new ImportResult(animals, skippedCount, skippedRows);
     }
 }
