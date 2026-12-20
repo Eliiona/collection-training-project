@@ -95,14 +95,10 @@ public class CsvImportService {
         int skippedCount = 0;
         List<Integer> skippedRows = new ArrayList<>();
 
-        if (!Files.exists(csvPath)) {
-            return new ImportResult(animals, skippedCount, skippedRows);
-        }
-
         try (BufferedReader br = Files.newBufferedReader(csvPath, StandardCharsets.UTF_8)) {
-            String header = br.readLine(); // Skip header row.
+            br.readLine(); // Skip header row.
             String line;
-            int lineIndex = 0;
+            int lineIndex = 1;
 
             while ((line = br.readLine()) != null) {
                 lineIndex++;
@@ -111,7 +107,7 @@ public class CsvImportService {
                 // Skip malformed rows and log warnings.
                 if (parts.length < 5) {
                     log.warn("Skipping malformed row:{}", line);
-                    skippedCount++;
+                    skippedCount = handleSkippingRow(skippedCount, skippedRows, lineIndex);
                     continue;
                 }
 
@@ -119,8 +115,7 @@ public class CsvImportService {
                 String name;
                 if (parts[0].trim().isBlank()) {
                     log.warn("Invalid value: name must not be blank in row: {}", line);
-                    skippedCount++;
-                    skippedRows.add(lineIndex);
+                    skippedCount = handleSkippingRow(skippedCount, skippedRows, lineIndex);
                     continue;
                 }
                 name = parts[0].trim();
@@ -129,8 +124,7 @@ public class CsvImportService {
                 String species;
                 if (parts[1].trim().isBlank()) {
                     log.warn("Invalid value: species must not be blank in row: {}", line);
-                    skippedCount++;
-                    skippedRows.add(lineIndex);
+                    skippedCount = handleSkippingRow(skippedCount, skippedRows, lineIndex);
                     continue;
                 }
                 species = parts[1].trim();
@@ -145,14 +139,20 @@ public class CsvImportService {
                         age = Integer.parseInt(ageLine);
                     } catch (NumberFormatException e) {
                         log.warn("Invalid age '{}' in row: {}", ageLine, line);
-                        skippedCount++;
-                        skippedRows.add(lineIndex);
+                        skippedCount = handleSkippingRow(skippedCount, skippedRows, lineIndex);
                         continue;
                     }
                 }
 
                 // Parsing vaccination status
-                boolean vaccinated = Boolean.parseBoolean(parts[3].trim());
+                String vaccinationStatus = parts[3].trim();
+                if (!vaccinationStatus.equals("true") && !vaccinationStatus.equals("false")) {
+                    log.warn("Invalid vaccination status '{}' in row: {}", vaccinationStatus, line);
+                    skippedCount = handleSkippingRow(skippedCount, skippedRows, lineIndex);
+                    continue;
+                }
+
+                boolean vaccinated = Boolean.parseBoolean(vaccinationStatus);
 
                 // Parse intakeDate using DateTimeFormatter.
                 LocalDate intakeDate;
@@ -163,8 +163,7 @@ public class CsvImportService {
                     );
                 } catch (DateTimeParseException e) {
                     log.warn("Invalid date '{}' in row: {}", parts[4].trim(), line);
-                    skippedCount++;
-                    skippedRows.add(lineIndex);
+                    skippedCount = handleSkippingRow(skippedCount, skippedRows, lineIndex);
                     continue;
                 }
 
@@ -179,5 +178,11 @@ public class CsvImportService {
         }
         markAsProcessed(csvPath);
         return new ImportResult(animals, skippedCount, skippedRows);
+    }
+
+    private static int handleSkippingRow(int skippedCount, List<Integer> skippedRows, int lineIndex) {
+        skippedCount++;
+        skippedRows.add(lineIndex);
+        return skippedCount;
     }
 }

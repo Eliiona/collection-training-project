@@ -20,7 +20,6 @@ public class ShelterAnalyticsService {
             // Sorted set of unique species
             Set<String> uniqueSpecies = allAnimals.stream()
                     .map(Animal::getSpecies)
-                    .sorted(Comparator.naturalOrder())
                     .collect(Collectors.toCollection(TreeSet::new));
 
             Map<String, List<Animal>> animalsBySpecies = allAnimals.stream()
@@ -30,21 +29,26 @@ public class ShelterAnalyticsService {
                             Collectors.toCollection(ArrayList::new)
                     ));
 
-            List<Animal> animalsNeedingVetInput = allAnimals.stream()
+            List<String> animalsNeedingVetInput = allAnimals.stream()
                     .filter(animal -> animal.getAgeOptional().isEmpty())
                     .sorted(Comparator.comparing(Animal::getSpecies))
+                    .map(animal -> animal.getName()+ "(" + animal.getSpecies() +")")
                     .toList();
 
             // Map with animal species as keys
             // and values formatted as
-            // "vaccinated/unvaccinated" counts (e.g. "6/4")
+            // "vaccinated/unvaccinated" counts (e.g. "6 vaccinated, 4 unvaccinated")
             Map<String, String> vaccinatedPerSpecies = allAnimals.stream()
                     .collect(Collectors.groupingBy(
                             Animal::getSpecies,
                             TreeMap::new,
                             Collectors.collectingAndThen(
                                     Collectors.partitioningBy(Animal::isVaccinated, Collectors.counting()),
-                                    counts -> counts.getOrDefault(true, 0L) + "/" + counts.getOrDefault(false, 0L)
+                                    counts ->
+                                            counts.getOrDefault(true, 0L)
+                                                    + " vaccinated, "
+                                                    + counts.getOrDefault(false, 0L)
+                                                    + " not vaccinated"
                             )
                     ));
 

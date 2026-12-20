@@ -10,7 +10,7 @@ public record ShelterReportData(
         ImportResult importResult,
         Set<String> uniqueSpecies,
         Map<String, List<Animal>> animalsBySpecies,
-        List<Animal> animalsNeedingVetInput,
+        List<String> animalsNeedingVetInput,
         Map<String, String> vaccinatedPerSpecies,
         Map<String, Animal> oldestAnimalsPerSpecies) {
 

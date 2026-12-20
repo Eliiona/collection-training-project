@@ -62,8 +62,8 @@ public class ReportExportService {
         for (String species : reportData.uniqueSpecies()) {
             List<Animal> speciesAnimals = reportData.animalsBySpecies().getOrDefault(species, List.of());
             int total = speciesAnimals.size();
-            String vaccinatedOutOfTotal = reportData.vaccinatedPerSpecies().getOrDefault(species, "0/0");
-            String line = String.format("%-8s %d total, %s vaccinated", species + ":", total, vaccinatedOutOfTotal);
+            String vaccinatedOutOfTotal = reportData.vaccinatedPerSpecies().getOrDefault(species, "0 vaccinated, 0 unvaccinated");
+            String line = String.format("%-8s %d total, %s", species + ":", total, vaccinatedOutOfTotal);
             bw.write(line);
             bw.newLine();
         }
@@ -85,14 +85,17 @@ public class ReportExportService {
 
     private void writeAnimalsNeedingVetInput(BufferedWriter bw, ShelterReportData reportData) throws IOException {
         bw.write("--- Needs Vet input to determine age ---");
-        for (Animal animal : reportData.animalsNeedingVetInput()) {
-            bw.newLine();
-            bw.write(String.format("%s(%s)", animal.getName(), animal.getSpecies()));
-        }
+        bw.newLine();
+        bw.write(String.join(", ", reportData.animalsNeedingVetInput()));
+        bw.newLine();
     }
 
     private void writeSkippedRows(BufferedWriter bw, ShelterReportData reportData) throws IOException {
         bw.newLine();
-        bw.write("Invalid Rows: " + String.join(", ", reportData.importResult().skippedRows().toString()));
+        bw.write("Invalid Rows: " + String.join(", ", reportData.importResult().skippedRows()
+                        .stream()
+                        .map(String::valueOf)
+                        .toList())
+        );
     }
 }
