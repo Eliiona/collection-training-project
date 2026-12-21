@@ -5,29 +5,75 @@ import lv.bootcamp.shelter.service.data.ImportResult;
 import lv.bootcamp.shelter.service.data.ShelterReportData;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class ShelterAnalyticsService {
 
-    public ShelterReportData buildReportData(ImportResult importResult) {
-        List<Animal> allAnimals = importResult.allAnimals();
+    public List<ShelterReportData> buildReportData(List<ImportResult> importResults) {
+        Objects.requireNonNull(importResults, "importResults must not be null");
 
-        Set<String> uniqueSpecies = new TreeSet<>();
-        Map<String, List<Animal>> animalsBySpecies = new HashMap<>();
-        List<String> animalsNeedingVetInput = new ArrayList<>();
+        List<ShelterReportData> results = new ArrayList<>();
 
-        // TODO Step 2:
-        // Fill all collections:
-        // - allAnimals (already available from import)
-        // - uniqueSpecies
-        // - animalsBySpecies
-        // - animalsNeedingVetInput with format name(species)
+        for (ImportResult importResult : importResults) {
+            List<Animal> allAnimals = importResult.allAnimals();
 
-        // TODO Step 3:
-        // Add necessary fields to ShelterReportData
-        // Use stream pipelines for:
-        // - vaccinated vs unvaccinated counts per species
-        // - oldest animal per species (excluding unknown ages)
+            // Sorted set of unique species
+            Set<String> uniqueSpecies = allAnimals.stream()
+                    .map(Animal::getSpecies)
+                    .collect(Collectors.toCollection(TreeSet::new));
 
-        return new ShelterReportData(importResult);
+            Map<String, List<Animal>> animalsBySpecies = allAnimals.stream()
+                    .collect(Collectors.groupingBy(
+                            Animal::getSpecies,
+                            TreeMap::new,
+                            Collectors.toCollection(ArrayList::new)
+                    ));
+
+            List<String> animalsNeedingVetInput = allAnimals.stream()
+                    .filter(animal -> animal.getAgeOptional().isEmpty())
+                    .sorted(Comparator.comparing(Animal::getSpecies))
+                    .map(animal -> animal.getName()+ "(" + animal.getSpecies() +")")
+                    .toList();
+
+            // Map with animal species as keys
+            // and values formatted as
+            // "vaccinated/unvaccinated" counts (e.g. "6 vaccinated, 4 unvaccinated")
+            Map<String, String> vaccinatedPerSpecies = allAnimals.stream()
+                    .collect(Collectors.groupingBy(
+                            Animal::getSpecies,
+                            TreeMap::new,
+                            Collectors.collectingAndThen(
+                                    Collectors.partitioningBy(Animal::isVaccinated, Collectors.counting()),
+                                    counts ->
+                                            counts.getOrDefault(true, 0L)
+                                                    + " vaccinated, "
+                                                    + counts.getOrDefault(false, 0L)
+                                                    + " not vaccinated"
+                            )
+                    ));
+
+            Map<String, Animal> oldestAnimalsPerSpecies = allAnimals.stream()
+                    .filter(animal -> animal.getAgeOptional().isPresent())
+                    .collect(Collectors.groupingBy(
+                            Animal::getSpecies,
+                            TreeMap::new,
+                            Collectors.collectingAndThen(
+                                    Collectors.maxBy(Comparator.comparing(animal -> animal.getAgeOptional().orElseThrow())),
+                                    Optional::orElseThrow
+                            )
+                    ));
+
+            results.add(
+                    new ShelterReportData(
+                            importResult,
+                            uniqueSpecies,
+                            animalsBySpecies,
+                            animalsNeedingVetInput,
+                            vaccinatedPerSpecies,
+                            oldestAnimalsPerSpecies
+                    )
+            );
+        }
+        return results;
     }
 }
